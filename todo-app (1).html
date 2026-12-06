@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo App</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #8a91a5;
+    --primary: #5b6cff;
+    --danger: #ff5c6c;
+    --border: #e6e9f2;
+  }
+  body.dark {
+    --bg: #12141c;
+    --card: #1c1f2b;
+    --text: #e8eaf2;
+    --muted: #7d8398;
+    --border: #2a2e3d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+    transition: background .3s, color .3s;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.08);
+    height: fit-content;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  h1 { font-size: 1.5rem; }
+  #themeBtn {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 1rem;
+  }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"] {
+    flex: 1; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 1rem; outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--primary); }
+  button.add {
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 12px; padding: 0 20px; font-size: 1rem; cursor: pointer;
+  }
+  button.add:hover { opacity: .9; }
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; }
+  .filters button {
+    flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; font-size: .9rem;
+  }
+  .filters button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--bg);
+    animation: pop .2s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  li input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+  li span { flex: 1; word-break: break-word; }
+  li.done span { text-decoration: line-through; color: var(--muted); }
+  li button.del {
+    background: none; border: none; color: var(--danger);
+    font-size: 1.1rem; cursor: pointer; opacity: .7;
+  }
+  li button.del:hover { opacity: 1; }
+  footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; color: var(--muted); font-size: .9rem; }
+  #clearBtn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: .9rem; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📝 My Tasks</h1>
+      <button id="themeBtn" title="Toggle theme">🌙</button>
+    </header>
+
+    <form id="form">
+      <input type="text" id="input" placeholder="Kya karna hai aaj?" autocomplete="off" required>
+      <button class="add" type="submit">Add</button>
+    </form>
+
+    <div class="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="done">Done</button>
+    </div>
+
+    <ul id="list"></ul>
+
+    <footer>
+      <span id="count"></span>
+      <button id="clearBtn">Clear completed</button>
+    </footer>
+  </div>
+
+<script>
+  const form = document.getElementById('form');
+  const input = document.getElementById('input');
+  const list = document.getElementById('list');
+  const count = document.getElementById('count');
+  const clearBtn = document.getElementById('clearBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const filterBtns = document.querySelectorAll('.filters button');
+
+  let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+  let filter = 'all';
+
+  function save() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+  }
+
+  function render() {
+    list.innerHTML = '';
+    const shown = todos.filter(t =>
+      filter === 'all' ? true : filter === 'done' ? t.done : !t.done
+    );
+
+    if (shown.length === 0) {
+      list.innerHTML = '<div class="empty">Koi task nahi 🎉</div>';
+    }
+
+    shown.forEach(t => {
+      const li = document.createElement('li');
+      if (t.done) li.classList.add('done');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = t.done;
+      cb.addEventListener('change', () => {
+        t.done = cb.checked;
+        save(); render();
+      });
+
+      const span = document.createElement('span');
+      span.textContent = t.text;
+
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        todos = todos.filter(x => x.id !== t.id);
+        save(); render();
+      });
+
+      li.append(cb, span, del);
+      list.appendChild(li);
+    });
+
+    const left = todos.filter(t => !t.done).length;
+    count.textContent = left + (left === 1 ? ' task left' : ' tasks left');
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    todos.unshift({ id: Date.now(), text, done: false });
+    input.value = '';
+    save(); render();
+  });
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filter = btn.dataset.filter;
+      filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
+
+  clearBtn.addEventListener('click', () => {
+    todos = todos.filter(t => !t.done);
+    save(); render();
+  });
+
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeBtn.textContent = dark ? '☀️' : '🌙';
+    localStorage.setItem('dark', dark ? '1' : '0');
+  }
+  themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
+  applyTheme(localStorage.getItem('dark') === '1');
+
+  render();
+</script>
+</body>
+</html>
